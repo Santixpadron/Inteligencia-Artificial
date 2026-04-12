@@ -12,6 +12,7 @@ Typical usage:
 """
 
 import logging
+import unicodedata
 from pathlib import Path
 from typing import List, Optional
 
@@ -73,6 +74,29 @@ VEHICULOS_REQUIRED_COLS: List[str] = [
 # ---------------------------------------------------------------------------
 # Funciones Públicas
 # ---------------------------------------------------------------------------
+
+def normalize_name(s: str) -> str:
+    """Normaliza quitando acentos, espacios extra y pasando a mayúsculas."""
+    if pd.isna(s):
+        return ""
+    s = str(s).strip().upper()
+    return unicodedata.normalize("NFD", s).encode("ascii", "ignore").decode("utf-8")
+
+
+ALL_EXPECTED_COLS = (
+    VENTAS_REQUIRED_COLS + VEHICULOS_REQUIRED_COLS + ["Canal", "Cliente", "Segmento"]
+)
+STANDARD_COLS_MAP = {normalize_name(c): c for c in ALL_EXPECTED_COLS}
+
+
+def standardize_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Renombra las columnas del DataFrame usando el mapeo estándar."""
+    mapper = {}
+    for col in df.columns:
+        norm = normalize_name(col)
+        mapper[col] = STANDARD_COLS_MAP.get(norm, col)
+    return df.rename(columns=mapper)
+
 
 def validate_columns(
     df: pd.DataFrame,
@@ -150,26 +174,34 @@ def load_and_merge_sales_data(
 
     # --- Validar existencia de hojas ---
     available_sheets = excel_file.sheet_names
+    avail_norm = {normalize_name(s): s for s in available_sheets}
 
-    if ventas_sheet not in available_sheets:
+    ventas_norm = normalize_name(ventas_sheet)
+    if ventas_norm not in avail_norm:
         raise SheetNotFoundError(ventas_sheet, available_sheets)
-    if vehiculos_sheet not in available_sheets:
+    actual_ventas_sheet = avail_norm[ventas_norm]
+
+    vehiculos_norm = normalize_name(vehiculos_sheet)
+    if vehiculos_norm not in avail_norm:
         raise SheetNotFoundError(vehiculos_sheet, available_sheets)
+    actual_vehiculos_sheet = avail_norm[vehiculos_norm]
 
     # --- Leer hojas ---
-    logger.info("Leyendo hoja '%s'...", ventas_sheet)
+    logger.info("Leyendo hoja '%s'...", actual_ventas_sheet)
     df_ventas: pd.DataFrame = pd.read_excel(
-        excel_file, sheet_name=ventas_sheet
+        excel_file, sheet_name=actual_ventas_sheet
     )
+    df_ventas = standardize_columns(df_ventas)
     logger.info(
         "  -> %d filas, %d columnas cargadas.",
         len(df_ventas), len(df_ventas.columns)
     )
 
-    logger.info("Leyendo hoja '%s'...", vehiculos_sheet)
+    logger.info("Leyendo hoja '%s'...", actual_vehiculos_sheet)
     df_vehiculos: pd.DataFrame = pd.read_excel(
-        excel_file, sheet_name=vehiculos_sheet
+        excel_file, sheet_name=actual_vehiculos_sheet
     )
+    df_vehiculos = standardize_columns(df_vehiculos)
     logger.info(
         "  -> %d filas, %d columnas cargadas.",
         len(df_vehiculos), len(df_vehiculos.columns)

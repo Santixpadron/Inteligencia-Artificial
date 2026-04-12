@@ -181,32 +181,25 @@ def run_pipeline(excel_path: Optional[Path] = None) -> int:
         exit_code = 1
 
     # ===== PASO 5: Envío por WhatsApp =====
-    if image_url:
-        try:
-            logger.info("--- PASO 5/5: Envio por WhatsApp ---")
-            from src.infrastructure.notifier import send_whatsapp_report
+    try:
+        logger.info("--- PASO 5/5: Envio por WhatsApp ---")
+        from src.infrastructure.notifier import send_whatsapp_report
 
-            success = send_whatsapp_report(
-                metrics=metricas,
-                image_url=image_url,
-            )
+        success = send_whatsapp_report(
+            metrics=metricas,
+            image_url=image_url,
+        )
 
-            if success:
-                logger.info("[OK] Reporte enviado exitosamente por WhatsApp.")
-            else:
-                logger.warning("[WARN] No se pudo enviar a ningun destinatario.")
-                exit_code = 1
-
-        except Exception as exc:
-            logger.warning(
-                "Error al enviar WhatsApp: %s. "
-                "El dashboard está disponible localmente y en Cloudinary.",
-                exc
-            )
+        if success:
+            logger.info("[OK] Reporte enviado exitosamente por WhatsApp.")
+        else:
+            logger.warning("[WARN] No se pudo enviar a ningun destinatario.")
             exit_code = 1
-    else:
+
+    except Exception as exc:
         logger.warning(
-            "PASO 5 omitido: No hay URL de imagen para enviar."
+            "Error al enviar WhatsApp: %s. ",
+            exc
         )
         exit_code = 1
 

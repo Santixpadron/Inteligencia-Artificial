@@ -73,23 +73,43 @@ python scripts/generate_sample_data.py
 # → Genera data/reporte_ventas.xlsx con 150 registros
 ```
 
-## 💻 Uso
+## 💻 Guía de Uso Extensa
 
-### Ejecución básica
+### 1. Preparación de los Datos
+Para que el sistema procese tu información real (millones de dólares en ventas), debes colocar tu archivo de ventas original dentro de la carpeta `data/`.
 
+**Requisitos del Excel:**
+- El sistema cuenta con **Normalización Inteligente**, lo que significa que procesará tus columnas y pestañas sin importar si están en mayúsculas, minúsculas, con o sin tildes, o con espacios adicionales (ej: `VENTAS` y `Ventas` funcionan igual).
+- El archivo debe contener al menos estas dos hojas:
+  - Una hoja con las Ventas conteniendo las columnas (o similar): `ID_Vehículo`, `Fecha`, `Precio Venta sin IGV`, `Sede`, `Canal`, `Cliente`.
+  - Una hoja con los Vehículos conteniendo las columnas (o similar): `ID_Vehículo`, `MARCA`, `MODELO`, `Segmento`.
+
+Guárdalo como `data/reporte_ventas.xlsx` para una ejecución automática o pasale la ruta del tuyo.
+
+### 2. Configurar Integraciones Externas (WhatsApp & Nubes)
+El proyecto utiliza un sistema sofisticado de degradación elegante (*Graceful Degradation*). Esto significa que el procesamiento de datos y la generación de gráficos funcionales locales NO se romperán si hay fallas de red o faltan claves externas.
+
+Para activar el full behavior:
+1. Accede al archivo `.env` en la raíz (si no existe, abre el bloc de notas y crea uno tomando como base `.env.example`).
+2. Agrega las credenciales de **Twilio** y el número de tu celular (formato `whatsapp:+TuE164`).
+3. (Opcional) Introduce tus claves de **Cloudinary** si deseas _adjuntar_ el Dashboard gráfico en los mensajes de WhatsApp. **Importante:** Si el Cloudinary falla o no configuras claves, el resumen detallado en texto (*S/ Ventas, Top Modelos*) **SÍ se enviará a tu WhatsApp** como respaldo. (La imagen es 100% opcional).
+
+### 3. Ejecución del Pipeline
+
+**Ejecución estándar silenciosa (Toma el default en data/):**
 ```bash
 python -m src.main
 ```
 
-### Con archivo Excel personalizado
-
+**Ejecución apuntando a un archivo custom de otro mes:**
 ```bash
-python -m src.main --excel data/ventas_marzo.xlsx
+python -m src.main --excel "data/historico_2024_completo.xlsx"
 ```
 
-### Solo generar dashboard (sin WhatsApp)
-
-Si no configurás las variables de Twilio/Cloudinary en `.env`, el pipeline genera el dashboard localmente y loguea warnings (no crashea).
+### 4. Resultados y Auditoría
+1. **Archivo de Registro**: En la consola se volcará el log detallado paso a paso. Todo quedará grabado de forma permanente en `output/rpa_sales.log` para auditoría técnica.
+2. **Dashboard Gráfico**: Visualiza visualmente si se creó `output/dashboard_resumen.png` a nivel local (resolución 5400x3600px en 300 PPI).
+3. **Notificación Directa**: Abre tu app de WhatsApp, ¡tendrás tu *Executive Summary* corporativo en tiempo real!
 
 ## 📊 KPIs Calculados
 

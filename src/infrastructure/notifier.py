@@ -181,7 +181,7 @@ def _get_twilio_config() -> Dict[str, Any]:
 
 def send_whatsapp_report(
     metrics: Dict[str, Any],
-    image_url: str,
+    image_url: Optional[str] = None,
     custom_message: Optional[str] = None,
 ) -> bool:
     """Envía el reporte de ventas por WhatsApp usando Twilio.
@@ -192,7 +192,7 @@ def send_whatsapp_report(
     Args:
         metrics: Diccionario con métricas escalares (output de
             ``calculate_scalar_metrics``).
-        image_url: URL HTTPS pública de la imagen del dashboard.
+        image_url: URL HTTPS pública de la imagen del dashboard (Opcional).
         custom_message: Mensaje personalizado (override del formato default).
 
     Returns:
@@ -202,7 +202,8 @@ def send_whatsapp_report(
         NotificationError: Si hay errores de configuración graves.
     """
     # --- Validar URL ---
-    validate_image_url(image_url)
+    if image_url:
+        validate_image_url(image_url)
 
     # --- Configuración ---
     config = _get_twilio_config()
@@ -221,12 +222,15 @@ def send_whatsapp_report(
         try:
             logger.info("Enviando WhatsApp a %s...", to_number)
 
-            message = client.messages.create(
-                body=body,
-                from_=config["from_number"],
-                to=to_number,
-                media_url=[image_url],
-            )
+            kwargs = {
+                "body": body,
+                "from_": config["from_number"],
+                "to": to_number,
+            }
+            if image_url:
+                kwargs["media_url"] = [image_url]
+
+            message = client.messages.create(**kwargs)
 
             logger.info(
                 "Mensaje enviado exitosamente a %s (SID: %s, Status: %s)",

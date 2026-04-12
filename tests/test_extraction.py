@@ -137,4 +137,4 @@ class TestLoadAndMerge:
 
         # Columnas de Vehículos
         assert "MARCA" in df.columns
-        assert "SEGMENTO" in df.columns
+        assert "Segmento" in df.columns
