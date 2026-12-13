@@ -17,13 +17,13 @@ app = Flask(__name__,
             static_folder=os.path.join(os.path.dirname(__file__), 'static'))
 
 # Cargar modelo al inicio
-print("🔄 Cargando modelo CNN...")
+print("[*] Cargando modelo CNN...")
 try:
     model = load_model()
     class_names = load_class_names()
-    print(f"✅ Modelo cargado. Clases: {class_names}")
+    print(f"[OK] Modelo cargado. Clases: {class_names}")
 except Exception as e:
-    print(f"⚠️  Error cargando modelo: {e}")
+    print(f"[!] Error cargando modelo: {e}")
     model = None
     class_names = None
 
